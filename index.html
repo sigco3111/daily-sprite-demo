@@ -197,10 +197,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 const by=id=>document.getElementById(id), char=by('char'), action=by('act'), dir=by('dir'), speed=by('speed'), repeat=by('repeat'), res=by('res'), info=by('info'), canvas=by('sprite'), c=canvas.getContext('2d');
 const labels={idle:'대기',walk:'걷기',run:'달리기',attack:'기본 공격',heavy:'강공격',cast:'마법 시전',dodge:'회피',hit:'피격',fall:'쓰러짐',throw:'투척'};
 const dirs={S:'남',SE:'남동',E:'동',NE:'북동',N:'북',NW:'북서',W:'서',SW:'남서'};
-const catalog={knight:{name:'은빛 기사',files:{128:'silver-knight-128-v1.zip',64:'silver-knight-v1.zip'}}};
+const catalog={knight:{name:'은빛 기사',files:{128:'silver-knight-128-v1.zip',64:'silver-knight-v1.zip'}},wizard:{name:'마법사',files:{128:'wizard-128-v1.zip',64:'wizard-64-v1.zip'}},adventurer:{name:'모험가',files:{128:'adventurer-128-v1.zip',64:'adventurer-64-v1.zip'}}};
 const SIZE_LABELS={128:'128px (기본)',64:'64px (게임용)'};
 function setSizes(){const sizes=[128,64].filter(n=>catalog[char.value].files[n]);choose(res,sizes.map(n=>[n,SIZE_LABELS[n]]));}
-let m=null,img=null,frame=0,playing=true,finished=false,due=0,version=0,assets=null, imageURL=null, jsonURL=null, creditsURL=null;
+let m=null,img=null,frame=0,playing=true,finished=false,due=0,version=0,assets=null, loadedFor='', imageURL=null, jsonURL=null, creditsURL=null;
 function reset(frameTo=0){finished=false;frame=frameTo;due=0;draw();}
 function choose(el,entries){el.replaceChildren(...entries.map(([val,text])=>new Option(text,val)));}
 function updateMoves(){for(const button of by('moves').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.motion===action.value));}
@@ -230,6 +230,7 @@ function newURL(bytes,type,previous){if(previous)URL.revokeObjectURL(previous);r
 async function change(isChar){
  const last=[action.value,dir.value], v=++version;img=null;c.clearRect(0,0,canvas.width,canvas.height);by('error').textContent='';by('png').removeAttribute('href');
  try{
+  if(isChar){loadedFor='';pen.clearRect(0,0,board.width,board.height);by('arena-status').value='';}
   if(isChar&&arena.on){arena.serial++;arena.images=null;arena.manifest=null;clearArenaInput();by('arena-msg').textContent='스프라이트 불러오는 중…';}
   const size=Number(res.value), file=catalog[char.value].files[size];
   if(isChar){
@@ -240,7 +241,7 @@ async function change(isChar){
    const spec=JSON.parse(new TextDecoder().decode(json));
    if(![64,128].includes(size)||spec.cellPx!==size||JSON.stringify(spec.directions)!==JSON.stringify(Object.keys(dirs))||Object.keys(spec.actions).length!==10)throw Error('invalid manifest');
    for(const [key,a] of Object.entries(spec.actions))if(!labels[key]||a.sheet!==key+'.png'||!index.has(a.sheet)||!Number.isInteger(a.frames)||a.frames<1||a.holdMs.length!==a.frames||a.holdMs.some(ms=>!Number.isFinite(ms)||ms<=0))throw Error('invalid motion');
-   assets=index;m=spec;canvas.width=size;canvas.height=size;choose(action,Object.keys(m.actions).map(k=>[k,labels[k]]));choose(dir,m.directions.map(k=>[k,dirs[k]]));if(last[0] in m.actions)action.value=last[0];if(m.directions.includes(last[1]))dir.value=last[1];action.disabled=false;dir.disabled=false;buildMoves();if(arena.on)loadArena();
+   assets=index;m=spec;loadedFor=char.value+'/'+size;canvas.width=size;canvas.height=size;choose(action,Object.keys(m.actions).map(k=>[k,labels[k]]));choose(dir,m.directions.map(k=>[k,dirs[k]]));if(last[0] in m.actions)action.value=last[0];if(m.directions.includes(last[1]))dir.value=last[1];action.disabled=false;dir.disabled=false;buildMoves();if(arena.on)loadArena();
    jsonURL=newURL(json,'application/json',jsonURL);creditsURL=newURL(credits,'text/plain; charset=utf-8',creditsURL);
    by('json').href=jsonURL;by('json').download=`${char.value}-${size}-sprites.json`;by('zip').href=file;by('zip').download=file;by('credits').href=creditsURL;by('credits').download=`${char.value}-${size}-credits.txt`;
   }
@@ -276,7 +277,7 @@ function clearArenaInput(){arena.keys.clear();arena.analog={x:0,y:0,id:null};kno
 function arenaMotion(name,t){arena.motion=name;arena.frame=0;arena.due=t+(arena.manifest?.actions[name]?.holdMs[0]||100)/playbackRate();}
 function attackArena(){if(!arena.on||!arena.images||arena.motion==='attack')return;arenaMotion('attack',performance.now());}
 async function loadArena(){
- if(!arena.on||!assets||!m||m.cellPx!==Number(res.value))return;const ticket=++arena.serial, manifest=m, src=assets;arena.images=null;board.setAttribute('aria-busy','true');by('arena-msg').textContent='스프라이트 불러오는 중…';
+ if(!arena.on||!assets||!m||loadedFor!==char.value+'/'+res.value)return;const ticket=++arena.serial, manifest=m, src=assets;arena.images=null;board.setAttribute('aria-busy','true');by('arena-msg').textContent='스프라이트 불러오는 중…';
  try{
   const images=Object.fromEntries(await Promise.all(['idle','walk','run','attack'].map(async key=>{
    const sheet=manifest.actions[key], href=newURL(src.get(sheet.sheet),'image/png',null);const el=new Image();
@@ -290,7 +291,7 @@ async function loadArena(){
 function selectMode(on){
  if(arena.on===on)return;arena.on=on;clearArenaInput();main.classList.toggle('arena-mode',on);arenaPanel.hidden=!on;preview.hidden=on;
  by('preview-mode').setAttribute('aria-pressed',String(!on));by('arena-mode').setAttribute('aria-pressed',String(on));
- if(on){loadArena();board.focus({preventScroll:true});}else{arena.serial++;arena.images=null;by('preview-mode').focus({preventScroll:true});}
+ if(on){if(!loadedFor)by('arena-msg').textContent='스프라이트 불러오는 중…';loadArena();board.focus({preventScroll:true});}else{arena.serial++;arena.images=null;by('preview-mode').focus({preventScroll:true});}
 }
 const main=document.querySelector('main');by('preview-mode').onclick=()=>selectMode(false);by('arena-mode').onclick=()=>selectMode(true);
 // Movement keys are captured only inside the playfield, not while using selectors or the rest of the page.

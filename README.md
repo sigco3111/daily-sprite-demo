@@ -1,6 +1,6 @@
 # 일일 스프라이트 데모
 
-[온라인 데모](https://sigco3111.github.io/daily-sprite-demo/)에서 JRPG·액션 RPG용 캐릭터를 살펴볼 수 있습니다. 현재 새 렌더러로 만든 **은빛 기사**를 제공합니다.
+[온라인 데모](https://sigco3111.github.io/daily-sprite-demo/)에서 JRPG·액션 RPG용 캐릭터를 살펴볼 수 있습니다. 현재 새 렌더러로 만든 **은빛 기사** · **마법사** · **모험가**를 제공합니다.
 
 - 한 프레임 128 × 128 px가 기본입니다. 게임용 64 × 64 px도 선택할 수 있습니다. 두 크기 모두 투명 PNG이며 128px은 3D 원본에서 렌더링합니다. 남·남동·동·북동·북·북서·서·남서 여덟 방향을 각각 렌더링하며 좌우 반전을 쓰지 않습니다.
 - 대기 4, 걷기 8, 달리기 8, 기본 공격 6, 강공격 7, 마법 시전 6, 회피 5, 피격 3, 쓰러짐 6, 투척 7. 방향당 60프레임, 총 480프레임입니다.
@@ -16,6 +16,9 @@
 - 두 해상도와 재생 속도를 지원합니다. 이동 방향이나 달리기 속도는 재생 속도와 별개입니다.
 
 ## 출처
+
+- 마법사: [Quaternius RPG Character Pack](https://quaternius.com/packs/rpgcharacters.html), CC0. [원작자 배포·라이선스](https://opengameart.org/content/lowpoly-rpg-characters).
+- 모험가: [Quaternius Animated Woman Pack](https://quaternius.com/packs/animatedwoman.html), CC0. [원작자 배포·라이선스](https://www.patreon.com/quaternius/posts/free-animated-25029311).
 
 은빛 기사 모델·검·투구와 일부 기본 동작: [Quaternius Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html), CC0. 추가 동작: [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app) 및 [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations), CC0. 자세한 동작별 출처는 ZIP의 `CREDITS.txt`에 있습니다. 화면 글꼴 Noto Sans KR은 SIL Open Font License 1.1에 따르며 고지는 `index.html`에 있습니다.
 
