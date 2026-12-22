@@ -197,7 +197,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 const by=id=>document.getElementById(id), char=by('char'), action=by('act'), dir=by('dir'), speed=by('speed'), repeat=by('repeat'), res=by('res'), info=by('info'), canvas=by('sprite'), c=canvas.getContext('2d');
 const labels={idle:'대기',walk:'걷기',run:'달리기',attack:'기본 공격',heavy:'강공격',cast:'마법 시전',dodge:'회피',hit:'피격',fall:'쓰러짐',throw:'투척'};
 const dirs={S:'남',SE:'남동',E:'동',NE:'북동',N:'북',NW:'북서',W:'서',SW:'남서'};
-const catalog={knight:{name:'은빛 기사',files:{128:'silver-knight-128-v1.zip',64:'silver-knight-v1.zip'}},wizard:{name:'마법사',files:{128:'wizard-128-v1.zip',64:'wizard-64-v1.zip'}},adventurer:{name:'모험가',files:{128:'adventurer-128-v1.zip',64:'adventurer-64-v1.zip'}}};
+const catalog={knight:{name:'은빛 기사',files:{128:'silver-knight-128-v1.zip',64:'silver-knight-v1.zip'}},wizard:{name:'마법사',files:{128:'wizard-128-v1.zip',64:'wizard-64-v1.zip'}},adventurer:{name:'모험가',files:{128:'adventurer-128-v1.zip?rev=2',64:'adventurer-64-v1.zip?rev=2'}}};
 const SIZE_LABELS={128:'128px (기본)',64:'64px (게임용)'};
 function setSizes(){const sizes=[128,64].filter(n=>catalog[char.value].files[n]);choose(res,sizes.map(n=>[n,SIZE_LABELS[n]]));}
 let m=null,img=null,frame=0,playing=true,finished=false,due=0,version=0,assets=null, loadedFor='', imageURL=null, jsonURL=null, creditsURL=null;
@@ -243,7 +243,7 @@ async function change(isChar){
    for(const [key,a] of Object.entries(spec.actions))if(!labels[key]||a.sheet!==key+'.png'||!index.has(a.sheet)||!Number.isInteger(a.frames)||a.frames<1||a.holdMs.length!==a.frames||a.holdMs.some(ms=>!Number.isFinite(ms)||ms<=0))throw Error('invalid motion');
    assets=index;m=spec;loadedFor=char.value+'/'+size;canvas.width=size;canvas.height=size;choose(action,Object.keys(m.actions).map(k=>[k,labels[k]]));choose(dir,m.directions.map(k=>[k,dirs[k]]));if(last[0] in m.actions)action.value=last[0];if(m.directions.includes(last[1]))dir.value=last[1];action.disabled=false;dir.disabled=false;buildMoves();if(arena.on)loadArena();
    jsonURL=newURL(json,'application/json',jsonURL);creditsURL=newURL(credits,'text/plain; charset=utf-8',creditsURL);
-   by('json').href=jsonURL;by('json').download=`${char.value}-${size}-sprites.json`;by('zip').href=file;by('zip').download=file;by('credits').href=creditsURL;by('credits').download=`${char.value}-${size}-credits.txt`;
+   by('json').href=jsonURL;by('json').download=`${char.value}-${size}-sprites.json`;by('zip').href=file;by('zip').download=file.split('?')[0];by('credits').href=creditsURL;by('credits').download=`${char.value}-${size}-credits.txt`;
   }
   const motion=m.actions[action.value];imageURL=newURL(assets.get(motion.sheet),'image/png',imageURL);const image=new Image();image.src=imageURL;await image.decode();if(v!==version)return;
   if(image.width!==motion.frames*size||image.height!==m.directions.length*size)throw Error('invalid sheet dimensions');img=image;by('png').href=imageURL;by('png').download=`${char.value}-${size}-${motion.sheet}`;reset();
