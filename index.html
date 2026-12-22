@@ -188,7 +188,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <main><h1>일일 스프라이트 데모</h1><p class="note">128px 기본 · 64px 게임용 · 8방향 · 10동작</p>
 <div class="controls"><label class="field">캐릭터<select id="char"></select></label><label class="field">해상도<select id="res"></select></label><label class="field">동작<select id="act"></select></label><label class="field">방향<select id="dir"></select></label><label class="field">재생 속도<select id="speed"><option value="2">2배속</option><option value="1">1배속</option></select></label></div>
 <div class="stage"><canvas id="sprite" width="64" height="64" aria-label="스프라이트 재생 영역"></canvas><output id="info" aria-live="off"></output></div>
-<div class="actions"><button id="play" type="button">멈춤</button><button id="step" type="button">다음 프레임</button><a id="png" download>시트 PNG</a><a id="json" download>메타데이터 JSON</a><a id="zip" download>전체 ZIP</a></div><p id="error" role="alert"></p><footer class="actions"><a id="credits" download>출처 · 라이선스</a><a href="1-index.html">구형 테스트 데모</a></footer></main>
+<div class="actions"><button id="play" type="button">멈춤</button><button id="step" type="button">다음 프레임</button><a id="png" download>시트 PNG</a><a id="json" download>메타데이터 JSON</a><a id="zip" download>전체 ZIP</a></div><p id="error" role="alert"></p><footer class="actions"><a id="credits" download>출처 · 라이선스</a></footer></main>
 <script>
 'use strict';
 const by=id=>document.getElementById(id), char=by('char'), action=by('act'), dir=by('dir'), speed=by('speed'), res=by('res'), info=by('info'), canvas=by('sprite'), c=canvas.getContext('2d');
