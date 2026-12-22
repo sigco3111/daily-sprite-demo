@@ -226,6 +226,22 @@ async function change(isChar){
  }catch(e){if(v===version)by('error').textContent='스프라이트 파일을 열지 못했습니다.';}
 }
 choose(char,Object.entries(catalog).map(([k,v])=>[k,v.name]));
-function animate(t){const a=m?.actions[action.value];if(img&&playing&&a){if(due===0)due=t+a.holdMs[frame]/+speed.value;if(t>=due){if(a.loop||frame<a.frames-1){frame=(frame+1)%a.frames;due+=a.holdMs[frame]/+speed.value;draw();}else{playing=false;by('play').textContent='재생';due=0;}}}requestAnimationFrame(animate);}
+// Calibrated demo speeds: UI 1× uses twice the original art timing.
+const playbackRate = () => 2 * Number(speed.value);
+function animate(t){
+ const a=m?.actions[action.value];
+ if(img&&playing&&a){
+  if(due===0)due=t+a.holdMs[frame]/playbackRate();
+  let advanced=false, steps=0;
+  while(t>=due&&steps++<a.frames){
+   if(a.loop||frame<a.frames-1){frame=(frame+1)%a.frames;due+=a.holdMs[frame]/playbackRate();advanced=true;}
+   else{playing=false;by('play').textContent='재생';due=0;break;}
+  }
+  if(playing&&t>=due)due=t+a.holdMs[frame]/playbackRate();
+  if(advanced)draw();
+ }
+ requestAnimationFrame(animate);
+}
+document.addEventListener('visibilitychange',()=>{due=0;});
 char.onchange=()=>{playing=true;by('play').textContent='멈춤';change(true);};action.onchange=()=>{playing=true;by('play').textContent='멈춤';change(false);};dir.onchange=draw;speed.onchange=()=>{due=0;};by('play').onclick=()=>{playing=!playing;if(playing&&frame>=m?.actions[action.value]?.frames-1)reset();by('play').textContent=playing?'멈춤':'재생';};by('step').onclick=()=>{if(!img)return;playing=false;by('play').textContent='재생';reset((frame+1)%m.actions[action.value].frames);};change(true);requestAnimationFrame(animate);
 </script></html>
