@@ -188,6 +188,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(min-width:601px) and (pointer:fine){.touch-controls{display:none}}@media(max-width:479px){.arena{padding:9px}.hint{font-size:.82rem}}
 </style>
 <main><h1>일일 스프라이트 데모</h1><p class="note">128px 기본 · 64px 게임용 · 8방향 · 10동작</p>
+<p id="nightly-status" class="note" hidden></p>
 <div class="modes" role="group" aria-label="데모 모드"><button id="preview-mode" type="button" aria-pressed="true" aria-controls="preview">스프라이트 보기</button><button id="arena-mode" type="button" aria-pressed="false" aria-controls="arena-panel">직접 조작</button></div><div class="controls"><label class="field">캐릭터<select id="char"></select></label><label class="field">해상도<select id="res"></select></label><select id="act" hidden aria-hidden="true" tabindex="-1"></select><label class="field preview-field">방향<select id="dir"></select></label><label class="field">재생 속도<select id="speed" autocomplete="off"><option value="1" selected>1배속</option><option value="2">2배속</option></select></label></div>
 <section id="preview" aria-label="스프라이트 미리보기"><div class="motion-toolbar"><h2 class="move-title" id="move-heading">동작</h2><label class="repeat-toggle">동작 반복<input id="repeat" type="checkbox" role="switch" checked autocomplete="off"></label></div><div class="move-buttons" id="moves" role="group" aria-labelledby="move-heading"></div><div class="stage"><canvas id="sprite" width="64" height="64" aria-label="스프라이트 재생 영역"></canvas><output id="info" aria-live="off"></output></div>
 <div class="actions"><button id="play" type="button">멈춤</button><button id="step" type="button">다음 프레임</button><a id="png" download>시트 PNG</a><a id="json" download>메타데이터 JSON</a><a id="zip" download>전체 ZIP</a></div><footer class="actions"><a id="credits" download>출처 · 라이선스</a></footer></section>
@@ -198,9 +199,10 @@ const by=id=>document.getElementById(id), char=by('char'), action=by('act'), dir
 const labels={idle:'대기',walk:'걷기',run:'달리기',attack:'기본 공격',heavy:'강공격',cast:'마법 시전',dodge:'회피',hit:'피격',fall:'쓰러짐',throw:'투척'};
 const dirs={S:'남',SE:'남동',E:'동',NE:'북동',N:'북',NW:'북서',W:'서',SW:'남서'};
 const catalog={knight:{name:'은빛 기사',files:{128:'silver-knight-128-v1.zip',64:'silver-knight-v1.zip'}},wizard:{name:'마법사',files:{128:'wizard-128-v1.zip',64:'wizard-64-v1.zip'}},adventurer:{name:'모험가',files:{128:'adventurer-128-v1.zip?rev=2',64:'adventurer-64-v1.zip?rev=2'}}};
+const nightlyCatalog = [{"slug":"arena-barbarian","label":"투기장 야만전사","night":"2026-12-23","model":"Arena Barbarian","url":"https://raw.githubusercontent.com/sigco3111/assets-2d-daily-sprites/0199048b085271448bc0fe62348ba3f3bed62676/daily-sprite-arena-barbarian-128-64.zip","sha256":"8e18f8070a6e5d4c4fe22425be249c43f7ed1c6f21acac58def1ab7889fe2657","bytes":1131584,"file":"daily-sprite-arena-barbarian-128-64.zip"},{"slug":"hooded-scout","label":"후드 정찰병","night":"2026-12-23","model":"Hooded Scout","url":"https://raw.githubusercontent.com/sigco3111/assets-2d-daily-sprites/f7a3e0c06a4ed499f64b272241be06857564e074/daily-sprite-hooded-scout-128-64.zip","sha256":"25e3899a7367d26fa667da3a8212aa8dbdea695255f2b9a607c8284d18dc4277","bytes":980933,"file":"daily-sprite-hooded-scout-128-64.zip"},{"slug":"ossuary-skeleton","label":"납골당 해골","night":"2026-12-23","model":"Ossuary Skeleton","url":"https://raw.githubusercontent.com/sigco3111/assets-2d-daily-sprites/db54c061f04722a64c127de58bc808146c1b7870/daily-sprite-ossuary-skeleton-128-64.zip","sha256":"b52b2f49b6857cea1d4e34976b98a48f5b73b245a938b3373756d7f85aead472","bytes":1271661,"file":"daily-sprite-ossuary-skeleton-128-64.zip"},{"slug":"shrine-guardian","label":"신사 수호자","night":"2026-12-23","model":"Shrine Guardian","url":"https://raw.githubusercontent.com/sigco3111/assets-2d-daily-sprites/4ba4114140c160b702ef43c70a555562d4516507/daily-sprite-shrine-guardian-128-64.zip","sha256":"7f6fbd47ae8a60b11b8196f84f041494634322eac6b57301001a38d3cf92c965","bytes":1230320,"file":"daily-sprite-shrine-guardian-128-64.zip"}]; // nightly catalog registry
 const SIZE_LABELS={128:'128px (기본)',64:'64px (게임용)'};
 function setSizes(){const sizes=[128,64].filter(n=>catalog[char.value].files[n]);choose(res,sizes.map(n=>[n,SIZE_LABELS[n]]));}
-let m=null,img=null,frame=0,playing=true,finished=false,due=0,version=0,assets=null, loadedFor='', imageURL=null, jsonURL=null, creditsURL=null;
+let m=null,img=null,frame=0,playing=true,finished=false,due=0,version=0,assets=null, loadedFor='', imageURL=null, jsonURL=null, creditsURL=null, fullZipURL=null;
 function reset(frameTo=0){finished=false;frame=frameTo;due=0;draw();}
 function choose(el,entries){el.replaceChildren(...entries.map(([val,text])=>new Option(text,val)));}
 function updateMoves(){for(const button of by('moves').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.motion===action.value));}
@@ -213,6 +215,62 @@ function buildMoves(){
 function busyMoves(){const group=by('moves');group.setAttribute('aria-busy','true');for(const b of group.querySelectorAll('button'))b.disabled=true;}
 
 function draw(){if(!img||!m)return;const i=m.directions.indexOf(dir.value),a=m.actions[action.value];if(i<0||!a)return;const n=m.cellPx;c.clearRect(0,0,n,n);c.drawImage(img,frame*n,i*n,n,n,0,0,n,n);info.value=`${dirs[dir.value]} · ${frame+1}/${a.frames} 프레임`;}
+// Versioned catalog packs are public, immutable files in the owner's asset archive.
+// Only verified 2D files belong here. Original models are never fetched by the demo.
+const publishedPackCache = {url:null, sha:null, promise:null};
+const zipText = new TextDecoder('utf-8',{fatal:true});
+const maxCatalogZip = 12_000_000;
+function allowedAssetURL(url, slug){
+ const u=new URL(url);
+ const parts=u.pathname.split('/');
+ return u.protocol==='https:'&&u.hostname==='raw.githubusercontent.com'&&!u.port&&!u.username&&!u.password&&!u.search&&!u.hash&&parts.length===5&&parts[1]==='sigco3111'&&/^assets-2d-daily-sprites(?:-[a-z0-9]+)*$/.test(parts[2])&&/^[a-f0-9]{40}$/.test(parts[3])&&parts[4]===`daily-sprite-${slug}-128-64.zip`;
+}
+async function catalogPackedBytes(bundle,slug){
+ if(!allowedAssetURL(bundle.url,slug)||!/^[a-f0-9]{64}$/.test(bundle.sha256)||!Number.isSafeInteger(bundle.bytes)||bundle.bytes<100||bundle.bytes>maxCatalogZip)throw Error('Invalid asset index');
+ if(publishedPackCache.url===bundle.url&&publishedPackCache.sha===bundle.sha256)return publishedPackCache.promise;
+ const promise=(async()=>{
+  const r=await fetch(bundle.url,{credentials:'omit',redirect:'error'});
+  if(!r.ok||!r.body)throw Error('Asset download unavailable');
+  const io=r.body.getReader(), result=new Uint8Array(bundle.bytes);let off=0;
+  try{
+   for(;;){const {done,value}=await io.read();if(done)break;if(off+value.length>result.length)throw Error('Unexpected archive length');result.set(value,off);off+=value.length;}
+  }finally{await io.cancel().catch(()=>{});}
+  if(off!==bundle.bytes)throw Error('Incomplete archive');
+  const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',result)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(actual!==bundle.sha256)throw Error('Archive revision changed');return result.buffer;
+ })();
+ Object.assign(publishedPackCache,{url:bundle.url,sha:bundle.sha256,promise});
+ try{return await promise;}catch(e){if(publishedPackCache.promise===promise)Object.assign(publishedPackCache,{url:null,sha:null,promise:null});throw e;}
+}
+async function renderVariantZip(buffer, pixels){
+ if(![64,128].includes(pixels)||buffer.byteLength>maxCatalogZip)throw Error('Unknown variant');
+ const bytes=new Uint8Array(buffer), view=new DataView(buffer), prefix=pixels+'px/', entries=new Map(), found=new Set();
+ const members=['sprites.json','CREDITS.txt',...Object.keys(labels).map(k=>k+'.png')];
+ const expected=new Set(['README.txt','CREDITS.txt','LICENSE-SOURCE.txt','pack.json',...[128,64].flatMap(n=>members.map(x=>`${n}px/${x}`))]);
+ let p=0;const present=[];
+ while(p+4<=bytes.length){
+  const sig=view.getUint32(p,true);if(sig===0x02014b50)break;
+  if(sig!==0x04034b50||p+30>bytes.length)throw Error('Invalid catalog archive');
+  const flags=view.getUint16(p+6,true),method=view.getUint16(p+8,true),len=view.getUint32(p+18,true),size=view.getUint32(p+22,true),nameLen=view.getUint16(p+26,true),extraLen=view.getUint16(p+28,true),start=p+30+nameLen+extraLen;
+  if(flags&9||![0,8].includes(method)||!len||size>4_000_000||start+len>bytes.length||nameLen>100||(method===0&&len!==size))throw Error('Unsupported catalog member');
+  const name=zipText.decode(bytes.subarray(p+30,p+30+nameLen));
+  if(!expected.has(name)||found.has(name))throw Error('Unexpected catalog member');
+  found.add(name);
+  if(name.startsWith(prefix))present.push({name:name.slice(prefix.length),method,size,data:bytes.subarray(start,start+len)});
+  p=start+len;
+ }
+ if(found.size!==expected.size||present.length!==members.length||p+4>bytes.length||view.getUint32(p,true)!==0x02014b50)throw Error('Incomplete catalog archive');
+ for(const row of present){
+  if(row.method===0){entries.set(row.name,row.data);continue;}
+  const read=new Blob([row.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), out=new Uint8Array(row.size);let off=0;
+  try{
+   for(;;){const {value,done}=await read.read();if(done)break;if(off+value.length>out.length)throw Error('Unexpected expanded size');out.set(value,off);off+=value.length;}
+  }finally{await read.cancel().catch(()=>{});}
+  if(off!==row.size)throw Error('Incomplete expanded entry');entries.set(row.name,out);
+ }
+ return entries;
+}
+
 function storedZip(buffer){
  const bytes=new Uint8Array(buffer),view=new DataView(buffer),entries=new Map(),decoder=new TextDecoder('utf-8',{fatal:true});
  if(bytes.length>2_000_000)throw Error('archive too large');let p=0;
@@ -232,24 +290,29 @@ async function change(isChar){
  try{
   if(isChar){loadedFor='';pen.clearRect(0,0,board.width,board.height);by('arena-status').value='';}
   if(isChar&&arena.on){arena.serial++;arena.images=null;arena.manifest=null;clearArenaInput();by('arena-msg').textContent='스프라이트 불러오는 중…';}
-  const size=Number(res.value), file=catalog[char.value].files[size];
+  const size=Number(res.value), key=char.value, item=catalog[key], file=item.files[size];
   if(isChar){
    for(const id of ['json','zip','credits'])by(id).removeAttribute('href');
    action.disabled=true;dir.disabled=true;busyMoves();
-   const r=await fetch(file);if(!r.ok)throw Error('character archive');const index=storedZip(await r.arrayBuffer());if(v!==version)return;
+   let payload, index;
+   if(item.bundle){payload=await catalogPackedBytes(item.bundle,key);index=await renderVariantZip(payload,size);}
+   else{const r=await fetch(file);if(!r.ok)throw Error('character archive');index=storedZip(await r.arrayBuffer());}
+   if(v!==version)return;
    const json=index.get('sprites.json'), credits=index.get('CREDITS.txt');if(!json||!credits)throw Error('missing manifest');
    const spec=JSON.parse(new TextDecoder().decode(json));
    if(![64,128].includes(size)||spec.cellPx!==size||JSON.stringify(spec.directions)!==JSON.stringify(Object.keys(dirs))||Object.keys(spec.actions).length!==10)throw Error('invalid manifest');
    for(const [key,a] of Object.entries(spec.actions))if(!labels[key]||a.sheet!==key+'.png'||!index.has(a.sheet)||!Number.isInteger(a.frames)||a.frames<1||a.holdMs.length!==a.frames||a.holdMs.some(ms=>!Number.isFinite(ms)||ms<=0))throw Error('invalid motion');
    assets=index;m=spec;loadedFor=char.value+'/'+size;canvas.width=size;canvas.height=size;choose(action,Object.keys(m.actions).map(k=>[k,labels[k]]));choose(dir,m.directions.map(k=>[k,dirs[k]]));if(last[0] in m.actions)action.value=last[0];if(m.directions.includes(last[1]))dir.value=last[1];action.disabled=false;dir.disabled=false;buildMoves();if(arena.on)loadArena();
    jsonURL=newURL(json,'application/json',jsonURL);creditsURL=newURL(credits,'text/plain; charset=utf-8',creditsURL);
-   by('json').href=jsonURL;by('json').download=`${char.value}-${size}-sprites.json`;by('zip').href=file;by('zip').download=file.split('?')[0];by('credits').href=creditsURL;by('credits').download=`${char.value}-${size}-credits.txt`;
+   by('json').href=jsonURL;by('json').download=`${char.value}-${size}-sprites.json`;if(fullZipURL){URL.revokeObjectURL(fullZipURL);fullZipURL=null;}if(item.bundle){fullZipURL=newURL(payload,'application/zip',null);by('zip').href=fullZipURL;by('zip').download=item.bundle.file;by('zip').title='128px·64px 전체 ZIP';}else{by('zip').href=file;by('zip').download=file.split('?')[0];by('zip').removeAttribute('title');}by('credits').href=creditsURL;by('credits').download=`${char.value}-${size}-credits.txt`;
   }
   const motion=m.actions[action.value];imageURL=newURL(assets.get(motion.sheet),'image/png',imageURL);const image=new Image();image.src=imageURL;await image.decode();if(v!==version)return;
   if(image.width!==motion.frames*size||image.height!==m.directions.length*size)throw Error('invalid sheet dimensions');img=image;by('png').href=imageURL;by('png').download=`${char.value}-${size}-${motion.sheet}`;reset();
  }catch(e){if(v===version){by('error').textContent='스프라이트 파일을 열지 못했습니다.';by('arena-msg').textContent='';}}
 }
+for(const row of nightlyCatalog){if(Object.hasOwn(catalog,row.slug)||!allowedAssetURL(row.url,row.slug))continue;catalog[row.slug]={name:row.label,files:{128:row.url,64:row.url},bundle:row};}
 choose(char,Object.entries(catalog).map(([k,v])=>[k,v.name]));
+if(nightlyCatalog.length){const status=by('nightly-status'), newest=nightlyCatalog[0].night;status.textContent=`최근 제작분 ${newest} · ${nightlyCatalog.filter(row=>row.night===newest).length}종 추가`;status.hidden=false;}
 // Calibrated demo speeds: UI 1× uses twice the original art timing.
 const playbackRate = () => 2 * Number(speed.value);
 function animate(t){
